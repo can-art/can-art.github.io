@@ -9,6 +9,7 @@
 | `/` | **《从会聊天到会干活 · Token 与 AI Agent 入门》** 16 页 HTML 演示稿（DeepSeek Harness 现场制作） | <https://can-art.github.io/> |
 | `cinnamoroll/` | 大耳狗（Cinnamoroll）应援页（原首页，2026-11 退居子目录） | <https://can-art.github.io/cinnamoroll/> |
 | `national-day/` | 国庆主题页面存档（2026-10） | <https://can-art.github.io/national-day/> |
+| `creek-osmanthus-3d/` | 《溪畔桂影 · 木屋黄昏（3D）》Three.js 实时场景 | <https://can-art.github.io/creek-osmanthus-3d/> |
 
 ## 根目录：Token 与 AI Agent 入门
 
@@ -39,6 +40,13 @@
 
 - **喜欢计数**：有 `/api/likes` 后端时走网络计数，纯静态部署时自动降级为 `localStorage` 本地计数
 - **字体子集**：页面文字变了要重跑 `cd cinnamoroll && ./tools/build-fonts.sh`，否则新字回退到系统字体
+
+## creek-osmanthus-3d/：溪畔桂影 · 木屋黄昏（3D）
+
+单文件 Three.js 实时场景，`index.html` 内联全部脚本与样式，无外部 CDN 依赖。
+
+- **交互**：拖动旋转、滚轮缩放，静置后镜头自动绕行
+- **体量**：约 750 KB，纯静态，无需构建
 
 ## 部署
 
