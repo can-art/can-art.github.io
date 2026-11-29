@@ -315,36 +315,38 @@ function grassPair() {
 function leafCardTexture(palette, leafLen) {
   const c = cv(128), g = c.getContext('2d');
   g.clearRect(0, 0, 128, 128);
-  for (let s = 0; s < 3; s++) {
-    g.strokeStyle = 'rgba(48,42,26,0.85)';
-    g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(64, 126);
-    g.quadraticCurveTo(64 + (Math.random() - 0.5) * 26, 70, 64 + (Math.random() - 0.5) * 36, 18);
+  // 小枝
+  for (let s = 0; s < 4; s++) {
+    g.strokeStyle = 'rgba(44,38,24,0.9)';
+    g.lineWidth = 1.2;
+    const bx = 20 + Math.random() * 88;
+    g.beginPath();
+    g.moveTo(bx, 126);
+    g.quadraticCurveTo(bx + (Math.random() - 0.5) * 24, 74, bx + (Math.random() - 0.5) * 44, 16 + Math.random() * 20);
     g.stroke();
   }
-  for (let i = 0; i < 34; i++) {
+  // 密集小叶
+  for (let i = 0; i < 78; i++) {
     const a = Math.random() * Math.PI * 2;
-    const r = Math.pow(Math.random(), 0.55) * 50;
-    const cx = 64 + Math.cos(a) * r, cy = 62 + Math.sin(a) * r * 0.95;
-    const len = leafLen * (0.85 + Math.random() * 0.6);
-    const wid = len * (0.32 + Math.random() * 0.16);
+    const r = Math.pow(Math.random(), 0.5) * 52;
+    const cx = 64 + Math.cos(a) * r;
+    const cy = 62 + Math.sin(a) * r * 0.95;
+    const len = leafLen * (0.7 + Math.random() * 0.6);
+    const wid = len * (0.20 + Math.random() * 0.10);
     g.save();
     g.translate(cx, cy);
-    g.rotate(a + (Math.random() - 0.5) * 0.9 + Math.PI / 2);
-    const grad = g.createLinearGradient(0, -len / 2, 0, len / 2);
-    const base = palette[(Math.random() * palette.length) | 0];
-    grad.addColorStop(0, base);
-    grad.addColorStop(0.5, palette[(Math.random() * palette.length) | 0]);
-    grad.addColorStop(1, base);
-    g.fillStyle = grad;
+    g.rotate(a + Math.PI / 2 + (Math.random() - 0.5) * 1.1);
+    g.fillStyle = palette[(Math.random() * palette.length) | 0];
     g.beginPath();
     g.moveTo(0, -len / 2);
-    g.quadraticCurveTo(wid, 0, 0, len / 2);
-    g.quadraticCurveTo(-wid, 0, 0, -len / 2);
+    g.quadraticCurveTo(wid, -len * 0.1, wid * 0.75, len * 0.22);
+    g.quadraticCurveTo(wid * 0.35, len * 0.46, 0, len / 2);
+    g.quadraticCurveTo(-wid * 0.35, len * 0.46, -wid * 0.75, len * 0.22);
+    g.quadraticCurveTo(-wid, -len * 0.1, 0, -len / 2);
     g.fill();
-    g.strokeStyle = 'rgba(30,42,22,0.28)';
-    g.lineWidth = 0.6;
-    g.beginPath(); g.moveTo(0, -len / 2 + 1); g.lineTo(0, len / 2 - 1); g.stroke();
+    g.strokeStyle = 'rgba(30,44,22,0.25)';
+    g.lineWidth = 0.5;
+    g.beginPath(); g.moveTo(0, -len / 2 + 0.5); g.lineTo(0, len / 2 - 0.5); g.stroke();
     g.restore();
   }
   return c;
@@ -1448,146 +1450,162 @@ const OPEN = {
 
 
 /* ------------------------------------------------------------
-   5. 桂花树（主景树，叶片贴枝簇）
+   5. 桂花树（主景树：真实分枝 + 枝梢叶簇）
    ------------------------------------------------------------ */
 const TREE_POS = new V3(-3.9, 0, 2.4);
 const treeGroup = new T.Group();
 treeGroup.position.copy(TREE_POS);
 scene.add(treeGroup);
 
-const barkMat = new T.MeshStandardMaterial({ map: TEX.bark, color: 0x8a6a4c, roughness: 0.95 });
-const barkMat2 = new T.MeshStandardMaterial({ map: TEX.bark, color: 0xa8865e, roughness: 0.94 });
+const treeSegs = [];
+const treeLeaves = [];
+const treeGold = [];
 
-function limb(a, b, r0, r1, mat, seg) {
-  const dir = new V3().subVectors(b, a);
-  const len = dir.length();
-  const mesh = new T.Mesh(new T.CylinderGeometry(r1, r0, len, seg || 8, 1, false), mat);
-  mesh.position.copy(a).addScaledVector(dir, 0.5);
-  mesh.quaternion.setFromUnitVectors(new V3(0, 1, 0), dir.clone().normalize());
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
+function tSeg(a, b, r0, r1) {
+  treeSegs.push({ a: a.clone(), b: b.clone(), r0, r1 });
 }
-
-{
-  const p0 = new V3(0, 0, 0);
-  const p1 = new V3(0.14, 1.6, 0.05);
-  const p2 = new V3(0.04, 3.1, 0.14);
-  const p3 = new V3(-0.24, 4.25, 0.2);
-  treeGroup.add(limb(p0, p1, 0.36, 0.28, barkMat));
-  treeGroup.add(limb(p1, p2, 0.28, 0.2, barkMat));
-  treeGroup.add(limb(p2, p3, 0.2, 0.13, barkMat2));
-
-  const branches = [
-    [new V3(-0.24, 4.2, 0.2), new V3(-1.45, 5.2, 0.6), 0.13, 0.06],
-    [new V3(-0.24, 4.2, 0.2), new V3(0.66, 5.45, -0.55), 0.12, 0.055],
-    [new V3(-0.1, 3.7, 0.12), new V3(-1.1, 4.45, -0.95), 0.1, 0.05],
-    [new V3(-0.1, 3.7, 0.12), new V3(1.0, 4.35, 0.95), 0.1, 0.05],
-    [new V3(0.02, 3.3, 0.12), new V3(-1.6, 3.75, 0.2), 0.09, 0.045],
-    [new V3(0.05, 3.4, 0.12), new V3(1.55, 3.7, -0.3), 0.085, 0.04]
-  ];
-  for (const [a, b, r0, r1] of branches) {
-    treeGroup.add(limb(a, b, r0, r1, barkMat2, 6));
-    for (let k = 0; k < 2; k++) {
-      const m = a.clone().lerp(b, 0.65);
-      const tip = b.clone().add(new V3(rand(-0.8, 0.8), rand(0.2, 0.9), rand(-0.8, 0.8)));
-      treeGroup.add(limb(m, tip, r1 * 0.8, 0.022, barkMat2, 5));
+function tLeafCluster(c, rad, count, rnd) {
+  for (let i = 0; i < count; i++) {
+    const aa = rnd() * Math.PI * 2;
+    const bb = Math.acos(rnd() * 2 - 1);
+    const rr = rad * Math.cbrt(rnd());
+    const p = new V3(
+      c.x + Math.sin(bb) * Math.cos(aa) * rr,
+      c.y + Math.cos(bb) * rr * 0.72,
+      c.z + Math.sin(bb) * Math.sin(aa) * rr
+    );
+    const q = new T.Quaternion().setFromEuler(new T.Euler(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28));
+    treeLeaves.push({ p, q, s: rand(0.42, 0.86), tone: rnd() });
+  }
+  // 迎光侧挂花
+  if (rnd() > 0.25) {
+    for (let i = 0; i < 3; i++) {
+      const p = c.clone().add(new V3(rand(-rad, rad) * 0.8, rand(-rad, rad) * 0.5, rand(-rad, rad) * 0.8));
+      treeGold.push({ p, s: rand(0.6, 1.5) });
     }
   }
 }
 
-const canopy = new T.Group();
-canopy.position.set(0, 5.3, 0);
-treeGroup.add(canopy);
+function tBranch(p, dir, len, rad, level, rnd) {
+  const end = p.clone().addScaledVector(dir, len);
+  tSeg(p, end, rad, rad * (level >= 4 ? 0.45 : 0.7));
+  if (level >= 4) {
+    tLeafCluster(end, len * 0.85 + 0.25, 10 + ((rnd() * 5) | 0), rnd);
+    return;
+  }
+  // 末级枝也挂叶
+  if (level >= 3) tLeafCluster(end, len * 0.7, 6, rnd);
 
-const CANOPY_C = new V3(TREE_POS.x, 5.3 + TREE_POS.y, TREE_POS.z);
-const CANOPY_R = new V3(2.9, 1.6, 2.7);
+  const n = level === 0 ? 3 : 2;
+  for (let i = 0; i < n; i++) {
+    const t = level === 0 ? 1.0 : rand(0.8, 1.0);
+    const base = p.clone().lerp(end, t);
+    const axis = new V3(rnd() - 0.5, rnd() - 0.35, rnd() - 0.5).normalize();
+    const ang = (level === 0 ? 0.55 : 0.62) * (0.7 + rnd() * 0.8);
+    const nd = dir.clone().applyAxisAngle(axis, ang);
+    nd.y += level >= 2 ? 0.12 : 0.22;
+    nd.normalize();
+    tBranch(base, nd, len * (0.58 + rnd() * 0.12), rad * (0.6 + rnd() * 0.12), level + 1, rnd);
+  }
+}
 
 {
-  const blobs = [];
-  for (let i = 0; i < 120; i++) {
-    let x, y, z, d;
-    do {
-      x = rand(-1, 1); y = rand(-1, 1); z = rand(-1, 1);
-      d = x * x + y * y + z * z;
-    } while (d > 1);
-    blobs.push({
-      x: x * 2.6, y: y * 1.45 + 0.2, z: z * 2.45,
-      s: rand(0.2, 0.5)
-    });
-  }
-  for (let i = 0; i < 34; i++) {
-    const a = Math.random() * Math.PI * 2;
-    blobs.push({
-      x: Math.cos(a) * rand(2.3, 3.0), y: rand(-0.8, 1.5), z: Math.sin(a) * rand(2.1, 2.75),
-      s: rand(0.18, 0.4)
-    });
-  }
+  const rnd = mulberry32(77213);
+  // 主干：低处分叉成三股
+  const foot = new V3(0, 0, 0);
+  const knee = new V3(0.06, 1.15, 0.02);
+  tSeg(foot, knee, 0.42, 0.34);
 
-  // 暗核
-  const core = new T.InstancedMesh(
-    new T.IcosahedronGeometry(1, 1),
-    new T.MeshStandardMaterial({ color: 0x24361f, roughness: 1 }),
-    26
-  );
-  const cm = new T.Matrix4(), cq = new T.Quaternion();
-  for (let i = 0; i < 26; i++) {
-    const b = blobs[(Math.random() * blobs.length) | 0];
-    cq.setFromEuler(new T.Euler(rand(0, 3), rand(0, 3), rand(0, 3)));
-    cm.compose(new V3(b.x * 0.5, b.y * 0.5 + 0.1, b.z * 0.5), cq,
-      new V3(rand(0.45, 0.8), rand(0.35, 0.6), rand(0.45, 0.8)));
-    core.setMatrixAt(i, cm);
+  const stems = [
+    [new V3(0.02, 1.1, 0.02), new V3(-0.55, 2.9, 0.35), 0.26],
+    [new V3(0.1, 1.1, -0.02), new V3(0.62, 3.05, -0.2), 0.24],
+    [new V3(0.08, 1.2, 0.04), new V3(-0.05, 3.35, 0.5), 0.2]
+  ];
+  for (const [a, b, r0] of stems) {
+    tSeg(a, b, r0, r0 * 0.62);
+    // 每根主干再分出 3~4 根主枝
+    const nb = 3 + ((rnd() * 2) | 0);
+    for (let i = 0; i < nb; i++) {
+      const t = 0.55 + (i / nb) * 0.45;
+      const base = a.clone().lerp(b, t);
+      const ang = (i / nb) * Math.PI * 2 + rnd() * 0.8;
+      const tilt = 0.55 + rnd() * 0.35;
+      const dir = new V3(Math.cos(ang) * Math.sin(tilt), Math.cos(tilt), Math.sin(ang) * Math.sin(tilt)).normalize();
+      tBranch(base, dir, 1.05 + rnd() * 0.4, r0 * 0.62, 0, rnd);
+    }
+    // 顶端也长
+    tBranch(b, new V3(rand(-0.3, 0.3), 1, rand(-0.3, 0.3)).normalize(), 1.0 + rnd() * 0.3, r0 * 0.55, 1, rnd);
   }
-  core.castShadow = true;
-  canopy.add(core);
-
-  const cardMat = new T.MeshStandardMaterial({
-    map: TEX.leafA, alphaTest: 0.42, side: T.DoubleSide, roughness: 0.95
-  });
-  const N = 3000;
-  const cards = new T.InstancedMesh(new T.PlaneGeometry(1, 1), cardMat, N);
-  const m = new T.Matrix4(), q = new T.Quaternion(), c = new T.Color(), e = new T.Euler();
-  for (let i = 0; i < N; i++) {
-    const b = blobs[(Math.random() * blobs.length) | 0];
-    const px = b.x + rand(-0.5, 0.5) * b.s * 2.1;
-    const py = b.y + rand(-0.5, 0.5) * b.s * 1.9;
-    const pz = b.z + rand(-0.5, 0.5) * b.s * 2.1;
-    const sc = rand(0.34, 0.62);
-    e.set(rand(0, 6.28), rand(0, 6.28), rand(0, 6.28));
-    q.setFromEuler(e);
-    m.compose(new V3(px, py, pz), q, new V3(sc, sc, sc));
-    cards.setMatrixAt(i, m);
-    const lit = clamp((px * -1.0 + py * 0.9) / 3.4 + 0.5, 0, 1);
-    c.setRGB(lerp(0.62, 1.45, lit), lerp(0.72, 1.42, lit), lerp(0.42, 0.80, lit));
-    cards.setColorAt(i, c);
-  }
-  cards.castShadow = true;
-  cards.receiveShadow = false;
-  canopy.add(cards);
-
-  // 桂花
-  const bMesh = new T.InstancedMesh(
-    new T.IcosahedronGeometry(0.036, 0),
-    new T.MeshStandardMaterial({ color: 0xffd98e, emissive: 0xc4851c, emissiveIntensity: 0.75, roughness: 0.5 }),
-    620
-  );
-  const bm = new T.Matrix4(), bq = new T.Quaternion(), bc = new T.Color();
-  for (let i = 0; i < 620; i++) {
-    const b = blobs[(Math.random() * blobs.length) | 0];
-    const u = Math.random() * Math.PI * 2, v = Math.acos(rand(-1, 1));
-    const s = b.s * 1.05;
-    const px = b.x + Math.sin(v) * Math.cos(u) * s;
-    const py = b.y + Math.cos(v) * s * 0.8;
-    const pz = b.z + Math.sin(v) * Math.sin(u) * s;
-    const bs = rand(0.7, 1.6);
-    bm.compose(new V3(px, py, pz), bq, new V3(bs, bs, bs));
-    bMesh.setMatrixAt(i, bm);
-    const lit = clamp((px * -1 + py * 0.9) / 3.2 + 0.5, 0, 1);
-    bc.setRGB(lerp(0.55, 1.0, lit), lerp(0.42, 0.84, lit), lerp(0.14, 0.42, lit));
-    bMesh.setColorAt(i, bc);
-  }
-  canopy.add(bMesh);
 }
+
+/* 枝干实例 */
+{
+  const geo = new T.CylinderGeometry(1, 0.7, 1, 7, 1, true);
+  const mesh = new T.InstancedMesh(geo, new T.MeshStandardMaterial({
+    map: TEX.bark, normalMap: TEX.barkN, normalScale: new T.Vector2(1.3, 1.3),
+    color: 0x7d6046, roughness: 0.96, envMapIntensity: 0.5
+  }), treeSegs.length);
+  const m = new T.Matrix4(), q = new T.Quaternion(), up = new V3(0, 1, 0), c = new T.Color();
+  treeSegs.forEach((s, i) => {
+    const d = new V3().subVectors(s.b, s.a);
+    const len = d.length() || 0.001;
+    q.setFromUnitVectors(up, d.clone().normalize());
+    m.compose(s.a.clone().addScaledVector(d, 0.5), q, new V3(s.r0, len, s.r0));
+    mesh.setMatrixAt(i, m);
+    const v = rand(0.78, 0.98);
+    c.setRGB(v * 0.56, v * 0.43, v * 0.32);
+    mesh.setColorAt(i, c);
+  });
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  treeGroup.add(mesh);
+}
+
+/* 叶簇实例（三套贴图混用） */
+{
+  const groups = [[], [], []];
+  treeLeaves.forEach(l => groups[(Math.random() * 3) | 0].push(l));
+  const mats = [TEX.leafA, TEX.leafB, TEX.leafC].map(t => new T.MeshStandardMaterial({
+    map: t, alphaTest: 0.36, side: T.DoubleSide, roughness: 0.8, envMapIntensity: 0.6
+  }));
+  groups.forEach((arr, k) => {
+    if (!arr.length) return;
+    const mesh = new T.InstancedMesh(new T.PlaneGeometry(1, 1), mats[k], arr.length);
+    const m = new T.Matrix4(), c = new T.Color();
+    arr.forEach((l, i) => {
+      m.compose(l.p, l.q, new V3(l.s, l.s, l.s));
+      mesh.setMatrixAt(i, m);
+      // 迎光（左上前方）更亮更黄
+      const lit = clamp(((-l.p.x) * 0.9 + l.p.y * 0.55 + l.p.z * 0.25) / 3.6 + 0.42, 0, 1);
+      c.setRGB(lerp(0.52, 1.02, lit), lerp(0.60, 1.0, lit), lerp(0.34, 0.58, lit));
+      mesh.setColorAt(i, c);
+    });
+    mesh.castShadow = true;
+    mesh.receiveShadow = false;
+    treeGroup.add(mesh);
+  });
+}
+
+/* 桂花 */
+{
+  const mesh = new T.InstancedMesh(
+    new T.IcosahedronGeometry(0.034, 0),
+    new T.MeshStandardMaterial({ color: 0xf2c878, emissive: 0x8a5c10, emissiveIntensity: 0.22, roughness: 0.6 }),
+    treeGold.length
+  );
+  const m = new T.Matrix4(), q = new T.Quaternion(), c = new T.Color();
+  treeGold.forEach((g, i) => {
+    const s = g.s;
+    m.compose(g.p, q, new V3(s, s, s));
+    mesh.setMatrixAt(i, m);
+    const lit = clamp(((-g.p.x) * 0.9 + g.p.y * 0.5) / 4 + 0.5, 0, 1);
+    c.setRGB(lerp(0.5, 1.0, lit), lerp(0.38, 0.82, lit), lerp(0.12, 0.4, lit));
+    mesh.setColorAt(i, c);
+  });
+  treeGroup.add(mesh);
+}
+
+const canopy = treeGroup;   // 风摆整体作用于树
 
 /* ------------------------------------------------------------
    6. 森林（递归枝干 + 贴枝叶簇，全部实例化）
@@ -2173,7 +2191,7 @@ scene.add(leafMesh, petalMesh);
 
 const SOURCES = [
   { c: new V3(TREE_POS.x, 5.5, TREE_POS.z), r: new V3(2.9, 1.5, 2.7) },
-  { c: new V3(-13.5, 6.8, 10.5), r: new V3(2.6, 1.6, 2.4) },
+  { c: new V3(-13.5, 5.6, 10.5), r: new V3(2.4, 1.5, 2.2) },
   { c: new V3(11.5, 8.9, -7.5), r: new V3(3.4, 2.0, 3.2) },
   { c: new V3(-14.0, 9.6, -6.0), r: new V3(3.6, 2.1, 3.4) }
 ];
@@ -2507,8 +2525,7 @@ function animate() {
   skyMat.uniforms.uTime.value = t;
   WIND_T.value = t;
 
-  canopy.rotation.z = Math.sin(t * 0.55) * 0.016;
-  canopy.rotation.x = Math.cos(t * 0.41) * 0.012;
+  treeGroup.rotation.z = Math.sin(t * 0.5) * 0.006;
 
   const dirCam = SUN_DIR.clone().negate().transformDirection(camera.matrixWorldInverse).normalize();
   const roll = Math.atan2(-dirCam.x, dirCam.y);
