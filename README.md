@@ -12,13 +12,13 @@
 | `cinnamoroll/` | 大耳狗（Cinnamoroll）应援页（原首页，2026-11 存档） | <https://can-art.github.io/cinnamoroll/> |
 | `national-day/` | 国庆主题页面存档（2026-10） | <https://can-art.github.io/national-day/> |
 
-旧页面在页面角落保留“旧页面存档”入口，形成 别墅 → 溪畔桂影 → 大耳狗 → 国庆 的存档链。
+首页已不再提供“旧页面存档”入口；溪畔桂影页右下角仍保留该链接，指向大耳狗页。存档页可直接通过上表地址访问。
 
 ## 根目录：CASA LUMEN · 别墅三维可视化
 
 | 文件 | 说明 |
 |---|---|
-| `index.html` | 单文件成品（约 823 KB）：内联 three.js r149、程序化贴图与全部场景代码 |
+| `index.html` | 单文件成品（约 839 KB）：内联 three.js r149、程序化贴图与全部场景代码 |
 | `plans.html` | 四层平面图纸，独立页面（约 96 KB） |
 
 - **纯静态**：无后端、无数据库、无第三方 CDN 请求、无需构建，贴图在浏览器里用 Canvas 实时生成
